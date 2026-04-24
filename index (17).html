@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>Clavier Flottant</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:system-ui,-apple-system,sans-serif;background:#f5f5f5;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px;}
+  h1{font-size:16px;font-weight:500;color:#555;margin-bottom:10px;margin-top:6px;}
+  #app{width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px;}
+  #display{
+    min-height:100px;max-height:180px;overflow-y:auto;
+    background:#fff;border:1px solid #ddd;border-radius:12px;
+    padding:14px;font-size:18px;line-height:1.6;
+    color:#111;word-break:break-all;white-space:pre-wrap;
+  }
+  #display.empty{color:#aaa;font-size:14px;}
+  #char-count{font-size:12px;color:#999;text-align:right;padding:0 4px;}
+  #actions{display:flex;gap:8px;}
+  #actions button{
+    flex:1;height:44px;border-radius:10px;
+    border:1px solid #ddd;font-size:14px;font-weight:500;cursor:pointer;
+    transition:background 0.1s,transform 0.1s;
+  }
+  #actions button:active{transform:scale(0.97);}
+  #copy-btn{background:#e8f0fe;color:#1a56c4;border-color:#b3c8f8;}
+  #clear-btn{background:#fff0f0;color:#c0392b;border-color:#f5b3b3;}
+  .kbd{display:flex;flex-direction:column;gap:6px;background:#e2e5ea;border-radius:14px;padding:10px;}
+  .row{display:flex;gap:5px;justify-content:center;}
+  .k{
+    min-width:28px;height:46px;flex:1;
+    border-radius:8px;border:none;
+    background:#fff;color:#111;
+    font-size:16px;font-weight:500;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    user-select:none;-webkit-user-select:none;
+    box-shadow:0 1px 0 #aaa;
+    transition:background 0.08s,transform 0.08s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .k:active{background:#d0d5dd;transform:scale(0.93);box-shadow:none;}
+  .k.action{background:#aeb6bf;color:#222;font-size:13px;}
+  .k.action:active{background:#8d9aa8;}
+  .k.space{max-width:999px;flex:4;font-size:13px;color:#555;}
+  .k.shift-active{background:#1a56c4;color:#fff;box-shadow:0 1px 0 #0c3a8a;}
+  #toast{
+    text-align:center;font-size:13px;padding:8px;
+    border-radius:10px;background:#e6f9ed;color:#1a7a3c;
+    border:1px solid #a8dfc0;
+    opacity:0;transition:opacity 0.3s;
+  }
+  #toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<h1>Clavier Flottant</h1>
+<div id="app">
+  <div id="display" class="empty">Appuie sur les touches pour ecrire...</div>
+  <div id="char-count">0 caractere(s)</div>
+  <div id="actions">
+    <button id="copy-btn">Copier le texte</button>
+    <button id="clear-btn">Effacer tout</button>
+  </div>
+  <div id="toast">Copie !</div>
+  <div class="kbd">
+    <div class="row" id="row1"></div>
+    <div class="row" id="row2"></div>
+    <div class="row" id="row3"></div>
+    <div class="row" id="row4">
+      <div class="k action" id="shift-btn" style="flex:1.5">MAJ</div>
+      <div class="k action" id="num-btn" style="flex:1.5">123</div>
+      <div class="k space" id="space-btn">espace</div>
+      <div class="k action" id="del-btn" style="flex:1.5">&#9003;</div>
+    </div>
+    <div class="row" id="row-nums" style="display:none;"></div>
+    <div class="row" id="row-spec" style="display:none;"></div>
+  </div>
+</div>
+
+<script>
+const rows=[
+  ['a','z','e','r','t','y','u','i','o','p'],
+  ['q','s','d','f','g','h','j','k','l','m'],
+  ['w','x','c','v','b','n','.',',','!','?']
+];
+const numsRow=['1','2','3','4','5','6','7','8','9','0'];
+const specRow=['@','#','&','-','_','(',')','/','\'',':'];
+
+let text='',shifted=false,numMode=false;
+const display=document.getElementById('display');
+const toast=document.getElementById('toast');
+const charCount=document.getElementById('char-count');
+
+function updateDisplay(){
+  if(text===''){display.textContent='Appuie sur les touches pour ecrire...';display.classList.add('empty');}
+  else{display.textContent=text;display.classList.remove('empty');display.scrollTop=display.scrollHeight;}
+  charCount.textContent=text.length+' caractere(s)';
+}
+
+function addChar(c){text+=c;updateDisplay();}
+
+function makeKey(label,char){
+  const d=document.createElement('div');
+  d.className='k';d.textContent=label;
+  d.addEventListener('click',()=>{
+    addChar(shifted?char.toUpperCase():char);
+    if(shifted){shifted=false;document.getElementById('shift-btn').classList.remove('shift-active');rebuildAlpha();}
+  });
+  return d;
+}
+
+function rebuildAlpha(){
+  ['row1','row2','row3'].forEach((id,ri)=>{
+    const el=document.getElementById(id);el.innerHTML='';
+    rows[ri].forEach(c=>el.appendChild(makeKey(shifted?c.toUpperCase():c,c)));
+  });
+}
+
+function buildNums(){
+  const r1=document.getElementById('row-nums');r1.innerHTML='';
+  const r2=document.getElementById('row-spec');r2.innerHTML='';
+  numsRow.forEach(c=>{const d=document.createElement('div');d.className='k';d.textContent=c;d.addEventListener('click',()=>addChar(c));r1.appendChild(d);});
+  specRow.forEach(c=>{const d=document.createElement('div');d.className='k';d.textContent=c;d.addEventListener('click',()=>addChar(c));r2.appendChild(d);});
+}
+
+rebuildAlpha();buildNums();
+
+document.getElementById('shift-btn').addEventListener('click',()=>{
+  shifted=!shifted;
+  document.getElementById('shift-btn').classList.toggle('shift-active',shifted);
+  rebuildAlpha();
+});
+
+document.getElementById('num-btn').addEventListener('click',()=>{
+  numMode=!numMode;
+  document.getElementById('row-nums').style.display=numMode?'flex':'none';
+  document.getElementById('row-spec').style.display=numMode?'flex':'none';
+  document.getElementById('num-btn').textContent=numMode?'ABC':'123';
+  ['row1','row2','row3'].forEach(id=>document.getElementById(id).style.display=numMode?'none':'flex');
+  document.getElementById('shift-btn').style.display=numMode?'none':'flex';
+});
+
+document.getElementById('space-btn').addEventListener('click',()=>addChar(' '));
+document.getElementById('del-btn').addEventListener('click',()=>{text=text.slice(0,-1);updateDisplay();});
+
+document.getElementById('copy-btn').addEventListener('click',()=>{
+  if(!text)return;
+  if(navigator.clipboard){navigator.clipboard.writeText(text).then(showToast).catch(fallbackCopy);}
+  else{fallbackCopy();}
+});
+
+function fallbackCopy(){
+  const ta=document.createElement('textarea');ta.value=text;ta.style.position='absolute';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);showToast();
+}
+
+function showToast(){toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1800);}
+document.getElementById('clear-btn').addEventListener('click',()=>{text='';updateDisplay();});
+updateDisplay();
+</script>
+</body>
+</html>
