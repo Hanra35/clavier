@@ -3,181 +3,204 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
-<title>Gboard Full + Récents + Contrôle</title>
+<title>Gboard Authentique + Full Emojis</title>
 <style>
-  *{box-sizing:border-box;margin:0;padding:0;}
+  /* RESET & BASE */
+  *{box-sizing:border-box;margin:0;padding:0; -webkit-tap-highlight-color: transparent;}
   body{
-    font-family: 'Roboto', sans-serif, system-ui;
-    background:#1a1b1e; color: #e3e3e3;
+    font-family: 'Google Sans', 'Roboto', sans-serif, system-ui;
+    background:#121212; color: #e3e3e3;
     display:flex; flex-direction:column; align-items:center; padding:10px;
     overflow: hidden; height: 100vh;
   }
 
-  /* BARRE DE CONTRÔLE TOUT EN HAUT (ZONE MORTE) */
+  /* BARRE DE CONTRÔLE ZONE MORTE */
   #top-position-bar {
     width: 100%; max-width: 450px;
     display: flex; justify-content: space-between; align-items: center;
-    background: #2d2e31; padding: 10px; border-radius: 12px;
-    margin-bottom: 10px; border: 1px solid #444;
+    background: #1e1e1e; padding: 10px; border-radius: 12px;
+    margin-bottom: 15px; border: 1px solid #333;
   }
   .pos-group { display: flex; gap: 8px; }
   .pos-btn {
-    background: #8ab4f8; color: #001d35; border: none; border-radius: 8px;
-    width: 45px; height: 40px; font-size: 22px; display: flex; align-items: center; justify-content: center;
+    background: #8ab4f8; color: #000; border: none; border-radius: 8px;
+    width: 40px; height: 35px; font-size: 20px; font-weight: bold;
   }
-  .reset-btn { background: #3c4043; color: #e3e3e3; border: none; border-radius: 8px; padding: 0 10px; font-size: 10px; }
 
-  #app{width:100%; max-width:450px; display:flex; flex-direction:column; gap:10px;}
+  #app{width:100%; max-width:450px; display:flex; flex-direction:column; gap:8px;}
 
+  /* ECRAN D'AFFICHAGE */
   #display{
-    min-height:80px; background:#2d2e31; border:1px solid #444;
+    min-height:80px; background:#1e1e1e; border:1px solid #333;
     border-radius:12px; padding:15px; font-size:18px; color:#fff;
     word-break:break-all; white-space:pre-wrap; overflow-y: auto;
   }
 
-  .top-btns{display:flex; gap:8px;}
-  .top-btns button{
-    flex:1; height:40px; border-radius:20px; border:none;
-    font-weight:500; cursor:pointer; font-size:12px;
-    background:#3c4043; color:#e3e3e3;
-  }
-
-  /* WRAPPER CLAVIER */
+  /* DESIGN GBOARD */
   #keyboard-wrapper { position: relative; transition: transform 0.1s ease-out; width: 100%; }
 
   .kbd{
-    background:#202124; border-radius:8px; padding:8px 4px;
-    display:flex; flex-direction:column; gap:6px; user-select:none;
-    box-shadow: 0 -5px 15px rgba(0,0,0,0.5);
+    background:#1d1e20; /* Couleur exacte Gboard Sombre */
+    border-radius: 6px; padding: 8px 4px;
+    display:flex; flex-direction:column; gap:8px; user-select:none;
   }
-  .row{display:flex; gap:4px; justify-content:center;}
-  
-  .k {
-    min-width:30px; height:48px; flex:1; border-radius:4px;
-    background:#3c4043; color:#e8eaed; font-size:18px;
-    display:flex; align-items:center; justify-content:center;
-  }
-  .k:active{background:#5f6368;}
-  .k.action{background:#303134; color:#9aa0a6; font-size:14px;}
-  .k.space{flex:4;}
-  .k.shift-active{background:#8ab4f8; color:#001d35;}
 
-  /* EMOJIS TOTAL */
-  #emoji-container { display: none; flex-direction: column; background: #202124; }
+  .row{display:flex; gap:5px; justify-content:center; padding: 0 2px;}
+  
+  /* Touches Alpha Normales */
+  .k {
+    min-width:30px; height:46px; flex:1; border-radius: 6px;
+    background:#313236; color:#e8eaed; font-size:20px;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 1px 1px rgba(0,0,0,0.5);
+  }
+  .k:active{background:#48494d;}
+
+  /* Touches Spéciales (Maj, Effacer, ?123...) */
+  .k.special { background: #232427; font-size: 16px; color: #9aa0a6; }
+  .k.special:active { background: #3c4043; }
+  
+  /* Touche Entrée (Verte/Bleue) */
+  .k.enter { 
+    background: #4ab2a6; color: #000; border-radius: 50px; 
+    flex: 1.2; max-width: 55px; font-size: 24px; box-shadow: none;
+  }
+  .k.enter:active { background: #3b9183; }
+
+  /* Espace */
+  .k.space{ flex: 4; font-size: 14px; color: #9aa0a6; background: #313236; }
+  .k.shift-active{ background: #e8eaed; color: #202124; }
+
+  /* SECTION EMOJIS */
+  #emoji-container { display: none; flex-direction: column; background: #1d1e20; }
   #emoji-tabs { 
-    display: flex; overflow-x: auto; border-bottom: 1px solid #3c4043; 
-    scrollbar-width: none; -ms-overflow-style: none;
+    display: flex; overflow-x: auto; border-bottom: 1px solid #333; 
+    scrollbar-width: none; padding-bottom: 5px;
   }
   #emoji-tabs::-webkit-scrollbar { display: none; }
-
-  .tab-btn { min-width: 50px; height: 45px; display: flex; align-items: center; justify-content: center; font-size: 20px; opacity: 0.4; }
-  .tab-btn.active { opacity: 1; border-bottom: 3px solid #8ab4f8; }
+  
+  .tab-btn { 
+    min-width: 45px; height: 40px; display: flex; align-items: center; 
+    justify-content: center; font-size: 18px; opacity: 0.5; filter: grayscale(100%);
+  }
+  .tab-btn.active { opacity: 1; filter: grayscale(0%); border-bottom: 3px solid #8ab4f8; }
   
   #row-emojis { 
     display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; 
-    max-height: 220px; overflow-y: auto; padding: 10px;
-    content-visibility: auto;
+    height: 190px; overflow-y: auto; padding: 8px 4px; 
+    content-visibility: auto; /* Optimisation pour charger des milliers d'emojis sans lag */
   }
-  .emoji-item { height: 45px; display: flex; align-items: center; justify-content: center; font-size: 28px; cursor: pointer; }
+  .emoji-item { height: 45px; display: flex; align-items: center; justify-content: center; font-size: 26px; }
+  .emoji-item:active { background: #313236; border-radius: 50%; }
 
-  #toast{ position: fixed; bottom: 20px; background: #323232; color: #fff; padding: 10px 20px; border-radius: 4px; opacity: 0; transition: 0.3s; pointer-events: none;}
-  #toast.show{opacity: 1;}
+  /* BOUTONS ACTIONS */
+  .top-btns{display:flex; gap:10px;}
+  .top-btns button{
+    flex:1; height:40px; border-radius:20px; border:none;
+    font-weight:bold; cursor:pointer; font-size:12px;
+  }
 </style>
 </head>
 <body>
 
 <div id="top-position-bar">
-  <span style="font-size: 10px; color: #8ab4f8; font-weight: bold;">CONTRÔLE ZONE MORTE</span>
+  <span style="font-size: 11px; color: #8ab4f8; font-weight: bold;">POSITION CLAVIER</span>
   <div class="pos-group">
-    <button class="reset-btn" onclick="moveKbd('reset')">Reset</button>
     <button class="pos-btn" onclick="moveKbd('up')">↑</button>
     <button class="pos-btn" onclick="moveKbd('down')">↓</button>
+    <button onclick="moveKbd('reset')" style="background:none; border:none; color:#999; font-size:11px; margin-left:5px;">RESET</button>
   </div>
 </div>
 
 <div id="app">
-  <div id="display">Tapez ici...</div>
+  <div id="display"></div>
+  
   <div class="top-btns">
-    <button id="copy-btn">COPIER LE TEXTE</button>
-    <button id="clear-btn">EFFACER</button>
+    <button id="copy-btn" style="background:#8ab4f8; color:#121212;">COPIER TEXTE</button>
+    <button id="clear-btn" style="background:#313236; color:#e3e3e3;">EFFACER</button>
   </div>
 
   <div id="keyboard-wrapper">
     <div class="kbd">
+      
       <div id="alpha-keys">
         <div class="row" id="row1"></div>
-        <div class="row" id="row2"></div>
-        <div class="row" id="row3"></div>
+        <div class="row" id="row2" style="padding: 0 15px;"></div>
+        <div id="row3-wrapper">
+          <div class="row">
+            <div class="k special" id="shift-btn" style="flex:1.5; max-width:45px;">⇧</div>
+            <div id="row3" style="display:flex; flex:7; gap:5px;"></div>
+            <div class="k special" id="del-btn" style="flex:1.5; max-width:45px;">⌫</div>
+          </div>
+        </div>
       </div>
+
       <div id="num-keys" style="display:none;">
         <div class="row" id="row-nums"></div>
         <div class="row" id="row-spec"></div>
       </div>
+
       <div id="emoji-container">
         <div id="emoji-tabs"></div>
         <div id="row-emojis"></div>
       </div>
+
       <div class="row">
-        <div class="k action" id="shift-btn">⇧</div>
-        <div class="k action" id="mode-btn">?123</div>
-        <div class="k action" id="emoji-switch">😊</div>
-        <div class="k space" id="space-btn">espace</div>
-        <div class="k action" id="del-btn">⌫</div>
+        <div class="k special" style="flex:1.5" id="mode-btn">?123</div>
+        <div class="k special" onclick="addChar(',')">,</div>
+        <div class="k special" id="emoji-switch">😊</div>
+        <div class="k space" id="space-btn">Français</div>
+        <div class="k special" onclick="addChar('.')">.</div>
+        <div class="k enter" onclick="addChar('\n')">↵</div>
       </div>
     </div>
   </div>
 </div>
 
-<div id="toast">Copié dans le presse-papier !</div>
-
 <script>
-const rows = [['a','z','e','r','t','y','u','i','o','p'],['q','s','d','f','g','h','j','k','l','m'],['w','x','c','v','b','n','.',',','!','?']];
+const rows = [['A','Z','E','R','T','Y','U','I','O','P'],['Q','S','D','F','G','H','J','K','L','M'],['W','X','C','V','B','N','\'']];
 const nums = ['1','2','3','4','5','6','7','8','9','0'];
-const specs = ['@','#','&','-','_','(',')','/','\'',':',';'];
+const specs = ['@','#','&','-','_','(',')','/','+','*','"'];
 
-// TOUTES LES CATÉGORIES UNICODE DÉTAILLÉES
+// LA LISTE COMPLÈTE DES EMOJIS (Catégories Google)
 const emojiCategories = [
   { name: 'Récents', icon: '🕒', isRecent: true },
-  { name: 'Smileys', icon: '😀', ranges: [[0x1F600, 0x1F64F], [0x1F970, 0x1F978], [0x1F920, 0x1F92F]] },
-  { name: 'Mains', icon: '👋', ranges: [[0x1F442, 0x1F450], [0x1F590, 0x1F596], [0x1F918, 0x1F91F]] },
-  { name: 'Animaux', icon: '🐱', ranges: [[0x1F400, 0x1F43E], [0x1F980, 0x1F9AF]] },
-  { name: 'Nourriture', icon: '🍕', ranges: [[0x1F347, 0x1F37F], [0x1F950, 0x1F96F]] },
-  { name: 'Activités', icon: '⚽', ranges: [[0x1F3A0, 0x1F3F0], [0x1F947, 0x1F94F]] },
-  { name: 'Voyage', icon: '🚗', ranges: [[0x1F680, 0x1F6FF], [0x1F300, 0x1F320]] },
-  { name: 'Objets', icon: '💡', ranges: [[0x1F4A0, 0x1F4FF], [0x1F500, 0x1F531], [0x1F9E0, 0x1F9FF]] },
-  { name: 'Symboles', icon: '❤️', ranges: [[0x2600, 0x26FF], [0x2700, 0x27BF], [0x1F493, 0x1F49F]] },
-  { name: 'Drapeaux', icon: '🏁', ranges: [[0x1F1E6, 0x1F1FF]] }
+  { name: 'Smileys', icon: '😀', ranges: [[0x1F600, 0x1F64F], [0x1F910, 0x1F92F], [0x1F970, 0x1F97A], [0x263A, 0x263A]] },
+  { name: 'Personnes', icon: '👋', ranges: [[0x1F466, 0x1F484], [0x1F9D0, 0x1F9DF], [0x1F442, 0x1F450], [0x1F918, 0x1F91F]] },
+  { name: 'Animaux', icon: '🐻', ranges: [[0x1F400, 0x1F43E], [0x1F980, 0x1F9AE], [0x1F32D, 0x1F343]] },
+  { name: 'Nourriture', icon: '🍔', ranges: [[0x1F344, 0x1F37F], [0x1F950, 0x1F96F], [0x1F9C0, 0x1F9CB]] },
+  { name: 'Voyage', icon: '🚗', ranges: [[0x1F680, 0x1F6C5], [0x1F3D4, 0x1F3E2]] },
+  { name: 'Activités', icon: '⚽', ranges: [[0x1F3A0, 0x1F3C5], [0x1F947, 0x1F94F]] },
+  { name: 'Objets', icon: '💡', ranges: [[0x1F4A1, 0x1F4FC], [0x1F6E0, 0x1F6FF]] },
+  { name: 'Symboles', icon: '💖', ranges: [[0x2702, 0x27B0], [0x1F49C, 0x1F4AF], [0x1F516, 0x1F531]] },
+  // Drapeaux majeurs codés en dur car les plages Unicode génèrent des lettres isolées sur certains navigateurs
+  { name: 'Drapeaux', icon: '🏁', flags: ['🏳️','🏴','🏁','🚩','🏳️‍🌈','🇫🇷','🇲🇬','🇨🇦','🇧🇪','🇨🇭','🇺🇸','🇬🇧','🇩🇪','🇮🇹','🇪🇸','🇯🇵','🇰🇷','🇧🇷','🇦🇷','🇵🇹','🇲🇦','🇩🇿','🇹🇳','🇸🇳','🇨🇮'] }
 ];
 
 let text = '', shifted = false, currentMode = 'alpha', currentY = 0;
 let recentEmojis = JSON.parse(localStorage.getItem('recentEmojis')) || [];
 
 function moveKbd(dir) {
-  if(dir === 'up') currentY -= 50;
-  else if(dir === 'down') currentY += 50;
-  else currentY = 0;
+  if(dir === 'up') currentY -= 45; else if(dir === 'down') currentY += 45; else currentY = 0;
   document.getElementById('keyboard-wrapper').style.transform = `translateY(${currentY}px)`;
 }
 
 function updateDisplay() {
   const d = document.getElementById('display');
   d.textContent = text || 'Tapez ici...';
+  d.style.color = text ? '#fff' : '#888';
   d.scrollTop = d.scrollHeight;
 }
 
 function addChar(c) {
-  text += c;
-  updateDisplay();
-  // Détecte si c'est un emoji pour le mettre en récent
-  if (c.length > 1 || c.codePointAt(0) > 1000) {
-    saveRecent(c);
-  }
+  text += c; updateDisplay();
+  if (c.length > 1 || c.codePointAt(0) > 1000) { saveRecent(c); }
 }
 
 function saveRecent(emoji) {
   recentEmojis = recentEmojis.filter(e => e !== emoji);
   recentEmojis.unshift(emoji);
-  if (recentEmojis.length > 32) recentEmojis.pop();
+  if (recentEmojis.length > 40) recentEmojis.pop();
   localStorage.setItem('recentEmojis', JSON.stringify(recentEmojis));
 }
 
@@ -186,11 +209,11 @@ function rebuildAlpha() {
     const r = document.getElementById(id); r.innerHTML = '';
     rows[i].forEach(l => {
       const k = document.createElement('div'); k.className = 'k';
-      const char = shifted ? l.toUpperCase() : l;
+      const char = shifted ? l.toUpperCase() : l.toLowerCase();
       k.textContent = char;
       k.onclick = () => { 
         addChar(char); 
-        if(shifted){ shifted=false; rebuildAlpha(); document.getElementById('shift-btn').classList.remove('shift-active'); } 
+        if(shifted){ shifted=false; rebuildAlpha(); document.getElementById('shift-btn').classList.remove('shift-active'); }
       };
       r.appendChild(k);
     });
@@ -215,16 +238,20 @@ function initEmojiTabs() {
 function loadCategory(index) {
   const container = document.getElementById('row-emojis'); container.innerHTML = '';
   document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === index));
-  
   const fragment = document.createDocumentFragment();
   const cat = emojiCategories[index];
-
+  
   if (cat.isRecent) {
-    if (recentEmojis.length === 0) {
-      container.innerHTML = '<div style="grid-column: span 8; font-size: 11px; color: #666; text-align: center; padding-top: 30px;">Les emojis utilisés s\'afficheront ici</div>';
+    if(recentEmojis.length === 0) {
+      container.innerHTML = '<div style="grid-column: span 8; color: #888; font-size: 14px; text-align: center; margin-top: 20px;">Aucun emoji récent</div>';
       return;
     }
     recentEmojis.forEach(emoji => {
+      const item = document.createElement('div'); item.className = 'emoji-item';
+      item.textContent = emoji; item.onclick = () => addChar(emoji); fragment.appendChild(item);
+    });
+  } else if (cat.flags) {
+    cat.flags.forEach(emoji => {
       const item = document.createElement('div'); item.className = 'emoji-item';
       item.textContent = emoji; item.onclick = () => addChar(emoji); fragment.appendChild(item);
     });
@@ -246,26 +273,28 @@ function switchMode(target) {
   document.getElementById('alpha-keys').style.display = (target === 'alpha') ? 'block' : 'none';
   document.getElementById('num-keys').style.display = (target === 'num') ? 'block' : 'none';
   document.getElementById('emoji-container').style.display = (target === 'emoji') ? 'flex' : 'none';
+  
   document.getElementById('mode-btn').textContent = (target === 'num') ? 'ABC' : '?123';
   document.getElementById('emoji-switch').textContent = (target === 'emoji') ? 'ABC' : '😊';
+  
   if(target === 'emoji') { initEmojiTabs(); loadCategory(0); }
 }
 
+// EVENTS
 document.getElementById('shift-btn').onclick = () => { shifted = !shifted; rebuildAlpha(); document.getElementById('shift-btn').classList.toggle('shift-active', shifted); };
 document.getElementById('mode-btn').onclick = () => switchMode(currentMode === 'num' ? 'alpha' : 'num');
 document.getElementById('emoji-switch').onclick = () => switchMode(currentMode === 'emoji' ? 'alpha' : 'emoji');
 document.getElementById('space-btn').onclick = () => addChar(' ');
-document.getElementById('del-btn').onclick = () => { 
-  const a = Array.from(text); a.pop(); text = a.join(''); updateDisplay(); 
-};
+document.getElementById('del-btn').onclick = () => { const a = Array.from(text); a.pop(); text = a.join(''); updateDisplay(); };
 document.getElementById('clear-btn').onclick = () => { text = ''; updateDisplay(); };
 document.getElementById('copy-btn').onclick = () => {
-  navigator.clipboard.writeText(text).then(() => {
-    const t = document.getElementById('toast'); t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 1500);
-  });
+  navigator.clipboard.writeText(text);
+  const btn = document.getElementById('copy-btn');
+  btn.textContent = "COPIÉ !";
+  setTimeout(() => btn.textContent = "COPIER TEXTE", 1500);
 };
 
+// INITIALISATION
 rebuildAlpha(); buildNums(); updateDisplay();
 </script>
 </body>
