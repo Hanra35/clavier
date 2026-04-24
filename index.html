@@ -2,99 +2,111 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Saisie Optimisée</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Saisie Magique</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  
   body { 
-    background: #121212; color: white; font-family: 'Roboto', sans-serif, system-ui; 
-    display: flex; flex-direction: column; align-items: center; padding: 10px; 
-    height: 100vh; overflow: hidden; 
+    background: #121212; color: white; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+    display: flex; flex-direction: column; align-items: center; 
+    height: 100vh; overflow: hidden; padding: env(safe-area-inset-top) 15px 20px 15px;
   }
 
-  /* BARRE DE CONTRÔLE HAUTE */
-  #controls { 
-    display: flex; gap: 10px; margin-bottom: 15px; background: #1e1e1e; 
-    padding: 8px 15px; border-radius: 10px; border: 1px solid #333;
-    align-items: center; z-index: 100;
+  /* BARRE DE DÉPLACEMENT (Si besoin d'ajuster malgré la rotation) */
+  #top-bar {
+    width: 100%; max-width: 400px; display: flex; justify-content: center; gap: 10px;
+    padding: 10px; z-index: 100;
   }
-  .arrow-btn { 
-    background: #8ab4f8; color: #000; border: none; font-size: 20px; 
-    padding: 8px 20px; border-radius: 6px; font-weight: bold;
-  }
-
-  /* CONTENEUR GLOBAL QUI GLISSE */
-  #app-container { 
-    display: flex; flex-direction: column; width: 100%; max-width: 400px; 
-    gap: 10px; transition: transform 0.1s ease-out; 
+  .nav-btn {
+    background: #333; color: #8ab4f8; border: none; padding: 10px 20px;
+    border-radius: 10px; font-weight: bold; font-size: 18px;
   }
 
-  /* LES GRANDS BOUTONS COPIER */
-  .big-copy { 
-    background: #4ab2a6; color: #000; font-size: 22px; font-weight: 900; 
-    border: none; border-radius: 12px; height: 70px; width: 100%; 
-    text-transform: uppercase; cursor: pointer;
+  /* LE CONTENEUR QUI REÇOIT LES TRANSFORMATIONS */
+  #app-wrapper {
+    width: 100%; max-width: 400px;
+    display: flex; flex-direction: column; gap: 15px;
+    transition: transform 0.2s ease-out;
+    margin-top: auto; margin-bottom: auto;
   }
-  .big-copy:active { background: #8ab4f8; transform: scale(0.98); }
 
-  /* ZONE DE SAISIE RÉDUITE */
+  .big-btn { 
+    background: #4ab2a6; color: #000; font-size: 24px; font-weight: 900; 
+    border: none; border-radius: 15px; height: 80px; width: 100%; 
+    text-transform: uppercase; box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+  }
+  .btn-blue { background: #5c6bc0; color: white; }
+
   textarea { 
-    width: 100%; height: 120px; /* Taille réduite */
-    background: #1e1e1e; color: #fff; 
-    border: 2px solid #444; border-radius: 12px; padding: 15px; 
+    width: 100%; height: 140px; background: #1e1e1e; color: #fff; 
+    border: 2px solid #333; border-radius: 15px; padding: 15px; 
     font-size: 18px; resize: none; outline: none;
   }
   textarea:focus { border-color: #8ab4f8; }
 
   #toast { 
-    position: fixed; top: 20px; background: #4ab2a6; color: black; 
-    padding: 10px 20px; border-radius: 20px; opacity: 0; transition: 0.3s; 
-    font-weight: bold; pointer-events: none;
+    position: fixed; top: 20%; background: #4ab2a6; color: black; 
+    padding: 12px 25px; border-radius: 25px; opacity: 0; transition: 0.3s; 
+    font-weight: bold; pointer-events: none; z-index: 1000;
   }
   #toast.show { opacity: 1; }
+
+  /* Petit guide pour l'utilisateur */
+  #guide { font-size: 11px; color: #666; text-align: center; margin-top: 10px; }
 </style>
 </head>
 <body>
 
-<div id="controls">
-  <button class="arrow-btn" onclick="moveBox(-50)">↑</button>
-  <button class="arrow-btn" onclick="moveBox(50)">↓</button>
-  <button onclick="resetBox()" style="background:none; border:none; color:#888; font-size:12px;">RESET</button>
+<div id="top-bar">
+  <button class="nav-btn" onclick="adjust(-40)">↑</button>
+  <button class="nav-btn" onclick="adjust(40)">↓</button>
+  <button class="nav-btn" onclick="resetPos()">RESET</button>
 </div>
 
-<div id="app-container">
-  <button class="big-copy" onclick="copyText()">COPIER (HAUT)</button>
-  
-  <textarea id="my-text" placeholder="Écris ici..."></textarea>
-  
-  <button class="big-copy" onclick="copyText()" style="background: #5c6bc0; color: white;">COPIER (BAS)</button>
+<div id="app-wrapper">
+  <button class="big-btn" onclick="copy()">COPIER HAUT</button>
+  <textarea id="box" placeholder="Tape ton texte ici..."></textarea>
+  <button class="big-btn btn-blue" onclick="copy()">COPIER BAS</button>
+  <p id="guide">Pour la rotation 180° : "Partager" > "Sur l'écran d'accueil"</p>
 </div>
 
-<div id="toast">TEXTE COPIÉ !</div>
+<div id="toast">COPIÉ !</div>
 
 <script>
-  let currentY = 0;
+  let offset = 0;
 
-  function moveBox(amount) {
-    currentY += amount;
-    document.getElementById('app-container').style.transform = `translateY(${currentY}px)`;
+  function adjust(val) {
+    offset += val;
+    document.getElementById('app-wrapper').style.transform = `translateY(${offset}px)`;
   }
 
-  function resetBox() {
-    currentY = 0;
-    document.getElementById('app-container').style.transform = `translateY(0px)`;
+  function resetPos() {
+    offset = 0;
+    document.getElementById('app-wrapper').style.transform = `translateY(0px)`;
   }
 
-  function copyText() {
-    const text = document.getElementById('my-text').value;
-    if (!text) return;
-
-    navigator.clipboard.writeText(text).then(() => {
-      const toast = document.getElementById('toast');
-      toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 1500);
+  function copy() {
+    const area = document.getElementById('box');
+    if (!area.value) return;
+    
+    // Méthode de copie compatible iOS
+    area.select();
+    area.setSelectionRange(0, 99999); 
+    navigator.clipboard.writeText(area.value).then(() => {
+      const t = document.getElementById('toast');
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 1500);
     });
   }
+
+  // Détection automatique de l'orientation (optionnel car le système le fera)
+  window.addEventListener("orientationchange", function() {
+    // On réinitialise la position pour éviter que le contenu sorte de l'écran lors du basculement
+    resetPos();
+  });
 </script>
 </body>
 </html>
