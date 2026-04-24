@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>Gboard Style Keyboard</title>
+<style>
+  /* Base Material Design (Google) */
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family: 'Roboto', sans-serif, system-ui;
+    background:#1f1f1f; /* Fond sombre mode nuit Google */
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:12px;
+    color: #e3e3e3;
+  }
+  
+  h1{font-size:16px; font-weight:400; color:#c4c7c5; margin-bottom:15px;}
+
+  #app{width:100%; max-width:420px; display:flex; flex-direction:column; gap:10px;}
+
+  /* Zone de saisie Material */
+  #display{
+    min-height:110px;
+    background:#2d2d2d;
+    border:1px solid #444;
+    border-radius:8px;
+    padding:16px;
+    font-size:18px;
+    color:#fff;
+    word-break:break-all;
+    white-space:pre-wrap;
+  }
+  #display.empty{color:#888;}
+
+  #actions{display:flex; gap:8px;}
+  #actions button{
+    flex:1; height:40px; border-radius:20px; /* Boutons pilules Google */
+    border:none; font-size:14px; font-weight:500; cursor:pointer;
+  }
+  #copy-btn{background:#7fcfff; color:#003355;} /* Bleu pastel Google */
+  #clear-btn{background:#444; color:#ffb4ab;}
+
+  /* Clavier Gboard */
+  .kbd{
+    display:flex; flex-direction:column; gap:6px; 
+    background:#28292c; border-radius:0; padding:10px 4px;
+    user-select:none;
+  }
+  .row{display:flex; gap:4px; justify-content:center;}
+  
+  .k {
+    min-width:30px; height:48px; flex:1;
+    border-radius:4px; border:none;
+    background:#3c4043; color:#e8eaed;
+    font-size:17px; font-weight:400;
+    display:flex; align-items:center; justify-content:center;
+    transition: background 0.1s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .k:active{background:#5f6368 !important;}
+
+  /* Boutons spéciaux Gboard */
+  .k.action{background:#303134; color:#9aa0a6;}
+  .k.space{flex:4; background:#3c4043;}
+  .k.shift-active{background:#7fcfff; color:#003355;}
+  .k.enter{background:#7fcfff; color:#003355; flex:1.5;}
+
+  /* Emojis Style Google (Android) */
+  #emoji-container {
+    display: none;
+    flex-direction: column;
+    background: #202124;
+  }
+  #emoji-tabs {
+    display: flex;
+    padding: 8px 0;
+    border-bottom: 1px solid #3c4043;
+  }
+  .tab-btn { 
+    flex:1; text-align:center; font-size:20px; cursor:pointer; 
+    padding-bottom:5px; opacity:0.6;
+  }
+  .tab-btn.active { 
+    opacity:1; border-bottom: 2px solid #7fcfff;
+  }
+
+  #row-emojis {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 2px;
+    max-height: 220px; overflow-y: auto;
+    padding: 10px;
+  }
+  .emoji-item {
+    height: 45px; display: flex; align-items: center; justify-content: center;
+    font-size: 24px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<h1>Google Keyboard</h1>
+<div id="app">
+  <div id="display" class="empty">Appuyez pour écrire...</div>
+  
+  <div id="actions">
+    <button id="copy-btn">Copier</button>
+    <button id="clear-btn">Effacer</button>
+  </div>
+
+  <div class="kbd">
+    <div id="alpha-keys">
+      <div class="row" id="row1"></div>
+      <div class="row" id="row2"></div>
+      <div class="row" id="row3"></div>
+    </div>
+
+    <div id="num-keys" style="display:none;">
+      <div class="row" id="row-nums"></div>
+      <div class="row" id="row-spec"></div>
+    </div>
+
+    <div id="emoji-container">
+      <div id="emoji-tabs">
+        <div class="tab-btn active" data-cat="face">😊</div>
+        <div class="tab-btn" data-cat="animal">🐱</div>
+        <div class="tab-btn" data-cat="food">🍕</div>
+        <div class="tab-btn" data-cat="sport">⚽</div>
+        <div class="tab-btn" data-cat="object">💡</div>
+      </div>
+      <div id="row-emojis"></div>
+    </div>
+
+    <div class="row">
+      <div class="k action" id="shift-btn">⇧</div>
+      <div class="k action" id="mode-btn">?123</div>
+      <div class="k action" id="emoji-switch">😊</div>
+      <div class="k space" id="space-btn"> </div>
+      <div class="k action" id="del-btn">⌫</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const rows = [['a','z','e','r','t','y','u','i','o','p'],['q','s','d','f','g','h','j','k','l','m'],['w','x','c','v','b','n','.',',','!','?']];
+const nums = ['1','2','3','4','5','6','7','8','9','0'];
+const specs = ['@','#','&','-','_','(',')','/','\'',':',';'];
+
+const emojiData = {
+  face: ['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😝','😜','🤪','🤨','🧐','🤓','😎','🤩','🥳','😏','😒','😞','😔','😟','😕','🙁','☹️','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🤭','🤫','🤥','😶','😐','😑','😬','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😵','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕'],
+  animal: ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐻‍❄️','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐒','🦍','🦧','🐔','🐧','🐦','🐤','🦆','🦅','🦉','🦇','🐺','🐗','🐴','🦄','🐝','🐛','🦋','🐌','🐞','🐜','🦟','🦗','🕷️','🕸️','🦂','🐢','🐍','🦎','🦖','🦕','🐙','🦑','🦐','🦞','🦀','🐡','🐠','🐟','🐬','🐳','🐋','🦈','🐊','🐅','🐆','🦓','🐘','🦛','🦏','🐪','🐫','🦒','🦘','🦬','🐃','🐂','🐄','🐎','🐖','🐏','🐑','🐐','🦌','🐕','🐈','🐓','🦃','🦚','🦜','🦢','🦩','🕊️','🐇','🦝','🦨','🦡','🦦','🦥','🐁','🐀','🐿️','🦔','🐾','🐉','🐲','🌵','🎄','🌲','🌳','🌴','🪵','🌱','🌿','☘️','🍀','🎍','🪴','🎋','🍃','🍂','🍁','🍄','🐚','🪸','🪨'],
+  food: ['🍏','🍎','🍐','🍊','🍋','🍌','🍉','🍇','🍓','🫐','🍈','🍒','🍑','🥭','🍍','🥥','🥝','🍅','🍆','🥑','🥦','🥬','🥒','🌶️','🫑','🌽','🥕','🫒','🧄','🧅','🥔','🍠','🥐','🥯','🍞','🥖','🥨','🧀','🥚','🍳','🧈','🥞','🧇','🥓','🥩','🍗','🍖','🌭','🍔','🍟','🍕','🫓','🥪','🌮','🌯','🫔','🥙','🧆','🥚','🍳','🥘','🍲','🫕','🥣','🥗','🍿','🧈','🧂','🥫','🍱','🍘','🍙','🍚','🍛','🍜','🍝','🍠','🍢','🍣','🍤','🍥','🥮','🍡','🥟','🥠','🥡','🦀','🦞','🦐','🦑','🦪','🍦','🍧','🍨','🍩','🍪','🎂','🍰','🧁','🥧','🍫','🍬','🍭','🍮','🍯','🍼','🥛','☕','🍵','🍶','🍾','🍷','🍸','🍹','🍺','🍻','🥂','🥃','🥤','🧋','🧃','🧉','🧊','🥢','🍽️','🍴','🥄','🔪','🏺'],
+  sport: ['⚽','🏀','🏈','⚾','🥎','🎾','🏐','🏉','🥏','🎱','🪀','🏓','🏸','🏒','🏑','🥍','🏏','🪃','🥅','⛳','🪁','🏹','🎣','🤿','🥊','🥋','⛸️','🎿','🛷','🥌','🎯','🪀','🪄','🎮','🕹️','🎰','🎲','🧩','🧸','🪅','🪆','♠️','♥️','♦️','♣️','♟️','🃏','🀄','🎴','🎭','🖼️','🎨','🧵','🪡','🧶','🪢'],
+  object: ['⌚','📱','📲','💻','⌨️','🖱️','🖲️','🕹️','🗜️','💽','💾','💿','📀','📼','📷','📸','📹','🎥','📽️','🎞️','📞','☎️','📟','📠','📺','📻','🎙️','🎚️','🎛️','🧭','⏱️','⏲️','⏰','🕰️','⌛','⏳','📡','🔋','🔌','💡','🔦','🕯️','🪔','🧯','🛢️','💸','💵','💴','💶','💷','🪙','💰','💳','💎','⚖️','🪜','🧰','🪛','🔧','🔨','⚒️','🛠️','⛏️','🪓','🔬','🔭','📡','💉','🩸','💊','🩹','🩺','🚪','🛗','🪞','🪟','🛏️','🛋️','🪑','🚽','🪠','🚿','🛁','🪤','🪒','🧴','🧷','🧹','🧺','🧻','🧼','🪣','🧽','🪧','🛒','🚬','⚰️','🪦','⚱️']
+};
+
+let text = '', shifted = false, currentMode = 'alpha';
+
+function updateDisplay() {
+  const d = document.getElementById('display');
+  d.textContent = text || 'Appuyez pour écrire...';
+  d.classList.toggle('empty', !text);
+  d.scrollTop = d.scrollHeight;
+}
+
+function addChar(c) { text += c; updateDisplay(); }
+
+function rebuildAlpha() {
+  ['row1','row2','row3'].forEach((id, i) => {
+    const r = document.getElementById(id); r.innerHTML = '';
+    rows[i].forEach(l => {
+      const k = document.createElement('div'); k.className = 'k';
+      const char = shifted ? l.toUpperCase() : l;
+      k.textContent = char;
+      k.onclick = () => { 
+        addChar(char); 
+        if(shifted) { shifted = false; rebuildAlpha(); document.getElementById('shift-btn').classList.remove('shift-active'); } 
+      };
+      r.appendChild(k);
+    });
+  });
+}
+
+function buildNums() {
+  const r1 = document.getElementById('row-nums'); r1.innerHTML = '';
+  const r2 = document.getElementById('row-spec'); r2.innerHTML = '';
+  nums.forEach(n => { const k=document.createElement('div'); k.className='k'; k.textContent=n; k.onclick=()=>addChar(n); r1.appendChild(k); });
+  specs.forEach(s => { const k=document.createElement('div'); k.className='k'; k.textContent=s; k.onclick=()=>addChar(s); r2.appendChild(k); });
+}
+
+function filterEmoji(cat) {
+  const container = document.getElementById('row-emojis');
+  container.innerHTML = '';
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`[data-cat="${cat}"]`).classList.add('active');
+
+  emojiData[cat].forEach(emoji => {
+    const item = document.createElement('div'); item.className = 'emoji-item';
+    item.textContent = emoji;
+    item.onclick = () => addChar(emoji);
+    container.appendChild(item);
+  });
+}
+
+function switchMode(target) {
+  currentMode = target;
+  document.getElementById('alpha-keys').style.display = (target === 'alpha') ? 'block' : 'none';
+  document.getElementById('num-keys').style.display = (target === 'num') ? 'block' : 'none';
+  document.getElementById('emoji-container').style.display = (target === 'emoji') ? 'flex' : 'none';
+  
+  document.getElementById('mode-btn').textContent = (target === 'num') ? 'ABC' : '?123';
+  document.getElementById('emoji-switch').textContent = (target === 'emoji') ? 'ABC' : '😊';
+  
+  if(target === 'emoji') filterEmoji('face');
+}
+
+// Events
+document.getElementById('shift-btn').onclick = () => { shifted = !shifted; rebuildAlpha(); document.getElementById('shift-btn').classList.toggle('shift-active', shifted); };
+document.getElementById('mode-btn').onclick = () => switchMode(currentMode === 'num' ? 'alpha' : 'num');
+document.getElementById('emoji-switch').onclick = () => switchMode(currentMode === 'emoji' ? 'alpha' : 'emoji');
+document.getElementById('space-btn').onclick = () => addChar(' ');
+document.getElementById('del-btn').onclick = () => { const a = Array.from(text); a.pop(); text = a.join(''); updateDisplay(); };
+document.getElementById('clear-btn').onclick = () => { text = ''; updateDisplay(); };
+document.getElementById('copy-btn').onclick = () => { navigator.clipboard.writeText(text); };
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.onclick = () => filterEmoji(btn.getAttribute('data-cat'));
+});
+
+rebuildAlpha(); buildNums(); updateDisplay();
+</script>
+</body>
+</html>
