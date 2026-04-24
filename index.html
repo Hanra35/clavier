@@ -1,301 +1,113 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
-<title>Gboard Authentique + Full Emojis</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Éditeur avec Grand Copier</title>
 <style>
-  /* RESET & BASE */
-  *{box-sizing:border-box;margin:0;padding:0; -webkit-tap-highlight-color: transparent;}
-  body{
-    font-family: 'Google Sans', 'Roboto', sans-serif, system-ui;
-    background:#121212; color: #e3e3e3;
-    display:flex; flex-direction:column; align-items:center; padding:10px;
-    overflow: hidden; height: 100vh;
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { 
+    background: #121212; color: white; font-family: 'Roboto', sans-serif, system-ui; 
+    display: flex; flex-direction: column; align-items: center; padding: 15px; 
+    height: 100vh; overflow: hidden; 
   }
 
-  /* BARRE DE CONTRÔLE ZONE MORTE */
-  #top-position-bar {
-    width: 100%; max-width: 450px;
-    display: flex; justify-content: space-between; align-items: center;
-    background: #1e1e1e; padding: 10px; border-radius: 12px;
-    margin-bottom: 15px; border: 1px solid #333;
+  /* BARRE DE CONTRÔLE (Pour bouger l'application) */
+  #controls { 
+    display: flex; gap: 15px; margin-bottom: 20px; background: #1e1e1e; 
+    padding: 10px 20px; border-radius: 12px; border: 1px solid #333;
+    align-items: center;
   }
-  .pos-group { display: flex; gap: 8px; }
-  .pos-btn {
-    background: #8ab4f8; color: #000; border: none; border-radius: 8px;
-    width: 40px; height: 35px; font-size: 20px; font-weight: bold;
+  .arrow-btn { 
+    background: #8ab4f8; color: #000; border: none; font-size: 24px; 
+    padding: 10px 25px; border-radius: 8px; font-weight: bold; cursor: pointer;
+  }
+  .arrow-btn:active { background: #669df6; }
+
+  /* BLOC MOBILE (Bouton + Zone de texte) */
+  #app-container { 
+    display: flex; flex-direction: column; width: 100%; max-width: 450px; 
+    gap: 15px; transition: transform 0.15s ease-out; 
   }
 
-  #app{width:100%; max-width:450px; display:flex; flex-direction:column; gap:8px;}
-
-  /* ECRAN D'AFFICHAGE */
-  #display{
-    min-height:80px; background:#1e1e1e; border:1px solid #333;
-    border-radius:12px; padding:15px; font-size:18px; color:#fff;
-    word-break:break-all; white-space:pre-wrap; overflow-y: auto;
+  /* LE TRÈS GRAND BOUTON COPIER */
+  #big-copy { 
+    background: #4ab2a6; color: #000; font-size: 28px; font-weight: 900; 
+    border: none; border-radius: 16px; height: 90px; width: 100%; 
+    text-transform: uppercase; box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    cursor: pointer; transition: background 0.2s, transform 0.1s;
   }
+  #big-copy:active { transform: scale(0.97); }
 
-  /* DESIGN GBOARD */
-  #keyboard-wrapper { position: relative; transition: transform 0.1s ease-out; width: 100%; }
+  /* ZONE DE TEXTE CLASSIQUE (Fait apparaître ton clavier) */
+  textarea { 
+    width: 100%; height: 250px; background: #1e1e1e; color: #fff; 
+    border: 2px solid #333; border-radius: 16px; padding: 20px; 
+    font-size: 20px; resize: none; outline: none; line-height: 1.5;
+  }
+  textarea:focus { border-color: #8ab4f8; }
 
-  .kbd{
-    background:#1d1e20; /* Couleur exacte Gboard Sombre */
-    border-radius: 6px; padding: 8px 4px;
-    display:flex; flex-direction:column; gap:8px; user-select:none;
+  /* PETIT MESSAGE DE CONFIRMATION */
+  #toast { 
+    position: fixed; bottom: 30px; background: #333; color: white; 
+    padding: 12px 25px; border-radius: 8px; opacity: 0; transition: opacity 0.3s; 
+    pointer-events: none; font-size: 16px; font-weight: bold;
   }
-
-  .row{display:flex; gap:5px; justify-content:center; padding: 0 2px;}
-  
-  /* Touches Alpha Normales */
-  .k {
-    min-width:30px; height:46px; flex:1; border-radius: 6px;
-    background:#313236; color:#e8eaed; font-size:20px;
-    display:flex; align-items:center; justify-content:center;
-    box-shadow: 0 1px 1px rgba(0,0,0,0.5);
-  }
-  .k:active{background:#48494d;}
-
-  /* Touches Spéciales (Maj, Effacer, ?123...) */
-  .k.special { background: #232427; font-size: 16px; color: #9aa0a6; }
-  .k.special:active { background: #3c4043; }
-  
-  /* Touche Entrée (Verte/Bleue) */
-  .k.enter { 
-    background: #4ab2a6; color: #000; border-radius: 50px; 
-    flex: 1.2; max-width: 55px; font-size: 24px; box-shadow: none;
-  }
-  .k.enter:active { background: #3b9183; }
-
-  /* Espace */
-  .k.space{ flex: 4; font-size: 14px; color: #9aa0a6; background: #313236; }
-  .k.shift-active{ background: #e8eaed; color: #202124; }
-
-  /* SECTION EMOJIS */
-  #emoji-container { display: none; flex-direction: column; background: #1d1e20; }
-  #emoji-tabs { 
-    display: flex; overflow-x: auto; border-bottom: 1px solid #333; 
-    scrollbar-width: none; padding-bottom: 5px;
-  }
-  #emoji-tabs::-webkit-scrollbar { display: none; }
-  
-  .tab-btn { 
-    min-width: 45px; height: 40px; display: flex; align-items: center; 
-    justify-content: center; font-size: 18px; opacity: 0.5; filter: grayscale(100%);
-  }
-  .tab-btn.active { opacity: 1; filter: grayscale(0%); border-bottom: 3px solid #8ab4f8; }
-  
-  #row-emojis { 
-    display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; 
-    height: 190px; overflow-y: auto; padding: 8px 4px; 
-    content-visibility: auto; /* Optimisation pour charger des milliers d'emojis sans lag */
-  }
-  .emoji-item { height: 45px; display: flex; align-items: center; justify-content: center; font-size: 26px; }
-  .emoji-item:active { background: #313236; border-radius: 50%; }
-
-  /* BOUTONS ACTIONS */
-  .top-btns{display:flex; gap:10px;}
-  .top-btns button{
-    flex:1; height:40px; border-radius:20px; border:none;
-    font-weight:bold; cursor:pointer; font-size:12px;
-  }
+  #toast.show { opacity: 1; }
 </style>
 </head>
 <body>
 
-<div id="top-position-bar">
-  <span style="font-size: 11px; color: #8ab4f8; font-weight: bold;">POSITION CLAVIER</span>
-  <div class="pos-group">
-    <button class="pos-btn" onclick="moveKbd('up')">↑</button>
-    <button class="pos-btn" onclick="moveKbd('down')">↓</button>
-    <button onclick="moveKbd('reset')" style="background:none; border:none; color:#999; font-size:11px; margin-left:5px;">RESET</button>
-  </div>
+<div id="controls">
+  <button class="arrow-btn" onclick="moveBox(-60)">↑</button>
+  <button class="arrow-btn" onclick="moveBox(60)">↓</button>
+  <button onclick="resetBox()" style="background:none; border:none; color:#888; font-size:14px; font-weight:bold; margin-left:10px;">RESET</button>
 </div>
 
-<div id="app">
-  <div id="display"></div>
-  
-  <div class="top-btns">
-    <button id="copy-btn" style="background:#8ab4f8; color:#121212;">COPIER TEXTE</button>
-    <button id="clear-btn" style="background:#313236; color:#e3e3e3;">EFFACER</button>
-  </div>
-
-  <div id="keyboard-wrapper">
-    <div class="kbd">
-      
-      <div id="alpha-keys">
-        <div class="row" id="row1"></div>
-        <div class="row" id="row2" style="padding: 0 15px;"></div>
-        <div id="row3-wrapper">
-          <div class="row">
-            <div class="k special" id="shift-btn" style="flex:1.5; max-width:45px;">⇧</div>
-            <div id="row3" style="display:flex; flex:7; gap:5px;"></div>
-            <div class="k special" id="del-btn" style="flex:1.5; max-width:45px;">⌫</div>
-          </div>
-        </div>
-      </div>
-
-      <div id="num-keys" style="display:none;">
-        <div class="row" id="row-nums"></div>
-        <div class="row" id="row-spec"></div>
-      </div>
-
-      <div id="emoji-container">
-        <div id="emoji-tabs"></div>
-        <div id="row-emojis"></div>
-      </div>
-
-      <div class="row">
-        <div class="k special" style="flex:1.5" id="mode-btn">?123</div>
-        <div class="k special" onclick="addChar(',')">,</div>
-        <div class="k special" id="emoji-switch">😊</div>
-        <div class="k space" id="space-btn">Français</div>
-        <div class="k special" onclick="addChar('.')">.</div>
-        <div class="k enter" onclick="addChar('\n')">↵</div>
-      </div>
-    </div>
-  </div>
+<div id="app-container">
+  <button id="big-copy" onclick="copyText()">COPIER</button>
+  <textarea id="my-text" placeholder="Appuie ici pour ouvrir ton clavier..."></textarea>
 </div>
+
+<div id="toast">Copié !</div>
 
 <script>
-const rows = [['A','Z','E','R','T','Y','U','I','O','P'],['Q','S','D','F','G','H','J','K','L','M'],['W','X','C','V','B','N','\'']];
-const nums = ['1','2','3','4','5','6','7','8','9','0'];
-const specs = ['@','#','&','-','_','(',')','/','+','*','"'];
+  let currentY = 0;
 
-// LA LISTE COMPLÈTE DES EMOJIS (Catégories Google)
-const emojiCategories = [
-  { name: 'Récents', icon: '🕒', isRecent: true },
-  { name: 'Smileys', icon: '😀', ranges: [[0x1F600, 0x1F64F], [0x1F910, 0x1F92F], [0x1F970, 0x1F97A], [0x263A, 0x263A]] },
-  { name: 'Personnes', icon: '👋', ranges: [[0x1F466, 0x1F484], [0x1F9D0, 0x1F9DF], [0x1F442, 0x1F450], [0x1F918, 0x1F91F]] },
-  { name: 'Animaux', icon: '🐻', ranges: [[0x1F400, 0x1F43E], [0x1F980, 0x1F9AE], [0x1F32D, 0x1F343]] },
-  { name: 'Nourriture', icon: '🍔', ranges: [[0x1F344, 0x1F37F], [0x1F950, 0x1F96F], [0x1F9C0, 0x1F9CB]] },
-  { name: 'Voyage', icon: '🚗', ranges: [[0x1F680, 0x1F6C5], [0x1F3D4, 0x1F3E2]] },
-  { name: 'Activités', icon: '⚽', ranges: [[0x1F3A0, 0x1F3C5], [0x1F947, 0x1F94F]] },
-  { name: 'Objets', icon: '💡', ranges: [[0x1F4A1, 0x1F4FC], [0x1F6E0, 0x1F6FF]] },
-  { name: 'Symboles', icon: '💖', ranges: [[0x2702, 0x27B0], [0x1F49C, 0x1F4AF], [0x1F516, 0x1F531]] },
-  // Drapeaux majeurs codés en dur car les plages Unicode génèrent des lettres isolées sur certains navigateurs
-  { name: 'Drapeaux', icon: '🏁', flags: ['🏳️','🏴','🏁','🚩','🏳️‍🌈','🇫🇷','🇲🇬','🇨🇦','🇧🇪','🇨🇭','🇺🇸','🇬🇧','🇩🇪','🇮🇹','🇪🇸','🇯🇵','🇰🇷','🇧🇷','🇦🇷','🇵🇹','🇲🇦','🇩🇿','🇹🇳','🇸🇳','🇨🇮'] }
-];
+  // Fonction pour faire monter/descendre le bloc
+  function moveBox(amount) {
+    currentY += amount;
+    document.getElementById('app-container').style.transform = `translateY(${currentY}px)`;
+  }
 
-let text = '', shifted = false, currentMode = 'alpha', currentY = 0;
-let recentEmojis = JSON.parse(localStorage.getItem('recentEmojis')) || [];
+  // Remettre à la position de départ
+  function resetBox() {
+    currentY = 0;
+    document.getElementById('app-container').style.transform = `translateY(0px)`;
+  }
 
-function moveKbd(dir) {
-  if(dir === 'up') currentY -= 45; else if(dir === 'down') currentY += 45; else currentY = 0;
-  document.getElementById('keyboard-wrapper').style.transform = `translateY(${currentY}px)`;
-}
+  // Fonction pour copier le texte
+  function copyText() {
+    const text = document.getElementById('my-text').value;
+    if (!text) return; // Ne rien faire si c'est vide
 
-function updateDisplay() {
-  const d = document.getElementById('display');
-  d.textContent = text || 'Tapez ici...';
-  d.style.color = text ? '#fff' : '#888';
-  d.scrollTop = d.scrollHeight;
-}
-
-function addChar(c) {
-  text += c; updateDisplay();
-  if (c.length > 1 || c.codePointAt(0) > 1000) { saveRecent(c); }
-}
-
-function saveRecent(emoji) {
-  recentEmojis = recentEmojis.filter(e => e !== emoji);
-  recentEmojis.unshift(emoji);
-  if (recentEmojis.length > 40) recentEmojis.pop();
-  localStorage.setItem('recentEmojis', JSON.stringify(recentEmojis));
-}
-
-function rebuildAlpha() {
-  ['row1','row2','row3'].forEach((id, i) => {
-    const r = document.getElementById(id); r.innerHTML = '';
-    rows[i].forEach(l => {
-      const k = document.createElement('div'); k.className = 'k';
-      const char = shifted ? l.toUpperCase() : l.toLowerCase();
-      k.textContent = char;
-      k.onclick = () => { 
-        addChar(char); 
-        if(shifted){ shifted=false; rebuildAlpha(); document.getElementById('shift-btn').classList.remove('shift-active'); }
-      };
-      r.appendChild(k);
-    });
-  });
-}
-
-function buildNums() {
-  const r1 = document.getElementById('row-nums'); r1.innerHTML = '';
-  const r2 = document.getElementById('row-spec'); r2.innerHTML = '';
-  nums.forEach(n => { const k=document.createElement('div'); k.className='k'; k.textContent=n; k.onclick=()=>addChar(n); r1.appendChild(k); });
-  specs.forEach(s => { const k=document.createElement('div'); k.className='k'; k.textContent=s; k.onclick=()=>addChar(s); r2.appendChild(k); });
-}
-
-function initEmojiTabs() {
-  const tabs = document.getElementById('emoji-tabs'); tabs.innerHTML = '';
-  emojiCategories.forEach((cat, index) => {
-    const btn = document.createElement('div'); btn.className = 'tab-btn' + (index === 0 ? ' active' : '');
-    btn.textContent = cat.icon; btn.onclick = () => loadCategory(index); tabs.appendChild(btn);
-  });
-}
-
-function loadCategory(index) {
-  const container = document.getElementById('row-emojis'); container.innerHTML = '';
-  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === index));
-  const fragment = document.createDocumentFragment();
-  const cat = emojiCategories[index];
-  
-  if (cat.isRecent) {
-    if(recentEmojis.length === 0) {
-      container.innerHTML = '<div style="grid-column: span 8; color: #888; font-size: 14px; text-align: center; margin-top: 20px;">Aucun emoji récent</div>';
-      return;
-    }
-    recentEmojis.forEach(emoji => {
-      const item = document.createElement('div'); item.className = 'emoji-item';
-      item.textContent = emoji; item.onclick = () => addChar(emoji); fragment.appendChild(item);
-    });
-  } else if (cat.flags) {
-    cat.flags.forEach(emoji => {
-      const item = document.createElement('div'); item.className = 'emoji-item';
-      item.textContent = emoji; item.onclick = () => addChar(emoji); fragment.appendChild(item);
-    });
-  } else {
-    cat.ranges.forEach(range => {
-      for (let i = range[0]; i <= range[1]; i++) {
-        const emoji = String.fromCodePoint(i);
-        const item = document.createElement('div'); item.className = 'emoji-item';
-        item.textContent = emoji; item.onclick = () => addChar(emoji); fragment.appendChild(item);
-      }
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('big-copy');
+      const toast = document.getElementById('toast');
+      
+      // Animation du bouton
+      btn.textContent = "✔ COPIÉ !";
+      btn.style.background = "#8ab4f8";
+      toast.classList.add('show');
+      
+      // Remise à zéro après 1.5 secondes
+      setTimeout(() => {
+        btn.textContent = "COPIER";
+        btn.style.background = "#4ab2a6";
+        toast.classList.remove('show');
+      }, 1500);
     });
   }
-  container.appendChild(fragment);
-  container.scrollTop = 0;
-}
-
-function switchMode(target) {
-  currentMode = target;
-  document.getElementById('alpha-keys').style.display = (target === 'alpha') ? 'block' : 'none';
-  document.getElementById('num-keys').style.display = (target === 'num') ? 'block' : 'none';
-  document.getElementById('emoji-container').style.display = (target === 'emoji') ? 'flex' : 'none';
-  
-  document.getElementById('mode-btn').textContent = (target === 'num') ? 'ABC' : '?123';
-  document.getElementById('emoji-switch').textContent = (target === 'emoji') ? 'ABC' : '😊';
-  
-  if(target === 'emoji') { initEmojiTabs(); loadCategory(0); }
-}
-
-// EVENTS
-document.getElementById('shift-btn').onclick = () => { shifted = !shifted; rebuildAlpha(); document.getElementById('shift-btn').classList.toggle('shift-active', shifted); };
-document.getElementById('mode-btn').onclick = () => switchMode(currentMode === 'num' ? 'alpha' : 'num');
-document.getElementById('emoji-switch').onclick = () => switchMode(currentMode === 'emoji' ? 'alpha' : 'emoji');
-document.getElementById('space-btn').onclick = () => addChar(' ');
-document.getElementById('del-btn').onclick = () => { const a = Array.from(text); a.pop(); text = a.join(''); updateDisplay(); };
-document.getElementById('clear-btn').onclick = () => { text = ''; updateDisplay(); };
-document.getElementById('copy-btn').onclick = () => {
-  navigator.clipboard.writeText(text);
-  const btn = document.getElementById('copy-btn');
-  btn.textContent = "COPIÉ !";
-  setTimeout(() => btn.textContent = "COPIER TEXTE", 1500);
-};
-
-// INITIALISATION
-rebuildAlpha(); buildNums(); updateDisplay();
 </script>
 </body>
 </html>
